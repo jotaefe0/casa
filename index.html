@@ -104,67 +104,6 @@
       z-index: 13;
     }
     .right-toggle-btn:hover { background: #eef4f2; border-color: #1b3a32; }
-
-    /* Responsive Mobile & Tablet Layout */
-    @media (max-width: 860px) {
-      .hud-top-left { display: none; }
-      .furn-toggle-btn {
-        top: calc(10px + env(safe-area-inset-top));
-        left: 10px;
-        padding: 9px 12px;
-        font-size: 12px;
-        border-radius: 10px;
-      }
-      .right-toggle-btn {
-        top: calc(10px + env(safe-area-inset-top));
-        right: 10px;
-        padding: 9px 12px;
-        font-size: 12px;
-      }
-      .hud-right {
-        top: calc(52px + env(safe-area-inset-top));
-        right: 10px;
-        width: min(272px, calc(100vw - 20px));
-        max-height: calc(100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-      }
-      .furn-drawer {
-        top: calc(52px + env(safe-area-inset-top));
-        left: 10px;
-        width: min(276px, calc(100vw - 20px));
-        max-height: calc(100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-      }
-      .floor-bar {
-        top: auto;
-        bottom: calc(10px + env(safe-area-inset-bottom));
-        left: 10px;
-        right: 10px;
-        transform: none;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        justify-content: flex-start;
-        max-width: calc(100vw - 20px);
-        padding: 4px;
-        gap: 3px;
-      }
-      .floor-bar::-webkit-scrollbar { display: none; }
-      .floor-bar button { padding: 9px 11px; font-size: 11.5px; flex-shrink: 0; }
-      .tour-hud {
-        top: calc(54px + env(safe-area-inset-top));
-        font-size: 11px;
-        padding: 6px 10px;
-        max-width: calc(100vw - 20px);
-      }
-      .sel-bar {
-        bottom: calc(64px + env(safe-area-inset-bottom));
-        max-width: calc(100vw - 16px);
-        padding: 7px 9px;
-        gap: 5px;
-      }
-      .sel-bar button { padding: 6px 8px; }
-      .hud-bottom { display: none; }
-      #toast { bottom: calc(68px + env(safe-area-inset-bottom)); font-size: 11.5px; max-width: calc(100vw - 24px); text-align: center; }
-    }
     .section-title {
       font-size: 10px;
       font-weight: 800;
@@ -628,6 +567,69 @@
     #toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive Mobile & Tablet Layout (MUST be at end of <style> to override desktop rules!) */
+    @media (max-width: 860px) {
+      .hud-top-left { display: none; }
+      .furn-toggle-btn {
+        top: calc(10px + env(safe-area-inset-top));
+        left: 10px;
+        padding: 9px 12px;
+        font-size: 12px;
+        border-radius: 10px;
+      }
+      .right-toggle-btn {
+        top: calc(10px + env(safe-area-inset-top));
+        right: 10px;
+        padding: 9px 12px;
+        font-size: 12px;
+      }
+      .hud-right {
+        top: calc(52px + env(safe-area-inset-top));
+        right: 10px;
+        width: min(272px, calc(100vw - 20px));
+        max-height: calc(100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      }
+      .furn-drawer {
+        top: calc(52px + env(safe-area-inset-top));
+        left: 10px;
+        width: min(276px, calc(100vw - 20px));
+        max-height: calc(100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      }
+      .floor-bar {
+        top: auto;
+        height: auto;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        left: 10px;
+        right: 10px;
+        transform: none;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        justify-content: flex-start;
+        align-items: center;
+        max-width: calc(100vw - 20px);
+        padding: 4px;
+        gap: 3px;
+      }
+      .floor-bar::-webkit-scrollbar { display: none; }
+      .floor-bar button { padding: 8px 11px; font-size: 11.5px; flex-shrink: 0; height: auto; }
+      .tour-hud {
+        top: calc(54px + env(safe-area-inset-top));
+        font-size: 11px;
+        padding: 6px 10px;
+        max-width: calc(100vw - 20px);
+      }
+      .sel-bar {
+        bottom: calc(64px + env(safe-area-inset-bottom));
+        max-width: calc(100vw - 16px);
+        padding: 7px 9px;
+        gap: 5px;
+      }
+      .sel-bar button { padding: 6px 8px; }
+      .hud-bottom { display: none; }
+      #toast { bottom: calc(68px + env(safe-area-inset-bottom)); font-size: 11.5px; max-width: calc(100vw - 24px); text-align: center; }
     }
   </style>
 
