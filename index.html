@@ -767,6 +767,10 @@
       <span>Snap to 10 cm grid</span>
       <input type="checkbox" id="tog-snap" checked />
     </label>
+    <label class="toggle-row" style="font-size:11.5px;" title="Prevent furniture from passing through walls (hold Alt to bypass)">
+      <span>Wall Collision</span>
+      <input type="checkbox" id="tog-collide" checked />
+    </label>
 
     <!-- Templates & Randomizer -->
     <div class="custom-builder" style="background:#eef4f2; border-color:rgba(27,58,50,0.22);">
@@ -1335,6 +1339,20 @@
       uv.needsUpdate = true;
     }
 
+    // Floor-specific wall & parapet collision boxes ({ minX, maxX, minZ, maxZ })
+    const wallColliders = { 1: [], 2: [] };
+    function registerWallCollider(floor, x1, z1, x2, z2, thickness) {
+      if (floor !== 1 && floor !== 2) return;
+      const half = thickness / 2;
+      const minX = Math.min(x1, x2) - half;
+      const maxX = Math.max(x1, x2) + half;
+      const minZ = Math.min(z1, z2) - half;
+      const maxZ = Math.max(z1, z2) + half;
+      if (maxX - minX > 0.01 && maxZ - minZ > 0.01) {
+        wallColliders[floor].push({ minX, maxX, minZ, maxZ });
+      }
+    }
+
     function addWallWithOpenings(group, x1, z1, x2, z2, y0, H, thickness, openings = [], extSide = null, extMat = null) {
       // extSide: null (interior white), 'pos' (+Z face is exterior brick), 'neg' (-Z face is exterior brick), 'both' (brick both sides)
       const isInterior = !extSide && thickness <= T_INT + 0.005;
@@ -1345,6 +1363,23 @@
       const dz = z2 - z1;
       const len = Math.hypot(dx, dz);
       const angle = Math.atan2(dz, dx);
+
+      // Register floor-level solid wall & window segments as colliders (open doorways bottom===0 stay passable!)
+      const colFloor = (Math.abs(y0) < 0.1 && H >= 1.5) ? 1 : (Math.abs(y0 - Y2) < 0.1 && H >= 1.5) ? 2 : 0;
+      if (colFloor) {
+        const ux = dx / len, uz = dz / len;
+        const passableDoors = openings.filter(o => o.bottom <= 0.05).sort((a, b) => a.start - b.start);
+        let c = 0;
+        for (const d of passableDoors) {
+          if (d.start - c > 0.02) {
+            registerWallCollider(colFloor, x1 + ux * c, z1 + uz * c, x1 + ux * d.start, z1 + uz * d.start, thickness);
+          }
+          c = d.end;
+        }
+        if (len - c > 0.02) {
+          registerWallCollider(colFloor, x1 + ux * c, z1 + uz * c, x2, z2, thickness);
+        }
+      }
 
       const wallGroup = new THREE.Group();
       wallGroup.position.set(x1, y0, z1);
@@ -1693,6 +1728,7 @@
       const dummy = new THREE.Object3D();
 
       for (const s of segs) {
+        registerWallCollider(1, s.x1, s.z1, s.x2, s.z2, 0.38);
         const dx = s.x2 - s.x1, dz = s.z2 - s.z1;
         const len = Math.hypot(dx, dz);
         const angle = Math.atan2(dz, dx);
@@ -2046,6 +2082,7 @@
 
     // Continuous Exposed Grey Concrete Parapet Wall (1.00 m tall) around the connected wrap-around Balcony + Terrace
     function addConcreteParapet(group, x1, z1, x2, z2, y0, h = 1.00, t = 0.16) {
+      registerWallCollider(2, x1, z1, x2, z2, t + 0.02);
       const dx = x2 - x1, dz = z2 - z1;
       const len = Math.hypot(dx, dz);
       const angle = Math.atan2(dz, dx);
@@ -3570,6 +3607,92 @@
       selectedItem.userData.name = e.target.value;
       saveFurnitureToLocal();
     });
+    // Exact rotated XZ half-extents of a furniture item (for wall collision & flush-wall sliding)
+    function getItemHalfExtents(item) {
+      const dims = getCurrentDimensions(item);
+      const c = Math.abs(Math.cos(item.rotation.y));
+      const s = Math.abs(Math.sin(item.rotation.y));
+      return {
+        hx: (c * dims.w + s * dims.d) / 2,
+        hz: (s * dims.w + c * dims.d) / 2,
+      };
+    }
+
+    function overlapsAnyWall(floor, cx, cz, hx, hz) {
+      const boxes = wallColliders[floor] || [];
+      const minX = cx - hx, maxX = cx + hx, minZ = cz - hz, maxZ = cz + hz;
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (maxX > b.minX && minX < b.maxX && maxZ > b.minZ && minZ < b.maxZ) return b;
+      }
+      return null;
+    }
+
+    // Sub-stepped axis-separated wall collision so fast drags never tunnel through thin walls,
+    // and items glide cleanly flush along walls!
+    function resolveWallMove(item, targetX, targetZ) {
+      const floor = item.userData.floor;
+      const { hx, hz } = getItemHalfExtents(item);
+      const EPS = 0.004;
+      let cx = item.position.x;
+      let cz = item.position.z;
+
+      // If item currently starts overlapping a wall (e.g. rotated into one), gently push it free first
+      const dist = Math.hypot(targetX - cx, targetZ - cz);
+      const steps = Math.max(1, Math.ceil(dist / 0.05));
+      const sx = (targetX - cx) / steps;
+      const sz = (targetZ - cz) / steps;
+
+      for (let i = 0; i < steps; i++) {
+        // Step X
+        if (Math.abs(sx) > 1e-6) {
+          const nx = cx + sx;
+          const hit = overlapsAnyWall(floor, nx, cz, hx, hz);
+          if (!hit) {
+            cx = nx;
+          } else if (sx > 0) {
+            cx = Math.min(cx, hit.minX - hx - EPS);
+          } else {
+            cx = Math.max(cx, hit.maxX + hx + EPS);
+          }
+        }
+        // Step Z
+        if (Math.abs(sz) > 1e-6) {
+          const nz = cz + sz;
+          const hit = overlapsAnyWall(floor, cx, nz, hx, hz);
+          if (!hit) {
+            cz = nz;
+          } else if (sz > 0) {
+            cz = Math.min(cz, hit.minZ - hz - EPS);
+          } else {
+            cz = Math.max(cz, hit.maxZ + hz + EPS);
+          }
+        }
+      }
+      return { x: cx, z: cz };
+    }
+
+    // Push an item smoothly inward if rotating or resizing causes its corner to clip a wall
+    function nudgeItemOutOfWalls(item) {
+      if (!document.getElementById('tog-collide')?.checked) return;
+      const floor = item.userData.floor;
+      const { hx, hz } = getItemHalfExtents(item);
+      const EPS = 0.005;
+      for (let iter = 0; iter < 6; iter++) {
+        const b = overlapsAnyWall(floor, item.position.x, item.position.z, hx, hz);
+        if (!b) break;
+        const pushLeft  = (item.position.x + hx) - b.minX;
+        const pushRight = b.maxX - (item.position.x - hx);
+        const pushUp    = (item.position.z + hz) - b.minZ;
+        const pushDown  = b.maxZ - (item.position.z - hz);
+        const minPush = Math.min(pushLeft, pushRight, pushUp, pushDown);
+        if (minPush === pushLeft)       item.position.x -= pushLeft + EPS;
+        else if (minPush === pushRight) item.position.x += pushRight + EPS;
+        else if (minPush === pushUp)    item.position.z -= pushUp + EPS;
+        else                            item.position.z += pushDown + EPS;
+      }
+    }
+
     function onDimInput() {
       if (!selectedItem) return;
       const w = parseFloat(document.getElementById('sel-w').value);
@@ -3579,6 +3702,7 @@
       applyDimensions(selectedItem, w, d, h);
       selectedItem.userData.yOff = yOff;
       selectedItem.position.y = floorY(selectedItem.userData.floor, yOff);
+      nudgeItemOutOfWalls(selectedItem);
       saveFurnitureToLocal();
     }
     ['sel-w', 'sel-d', 'sel-h', 'sel-y'].forEach(id => {
@@ -3595,16 +3719,19 @@
     document.getElementById('sel-rot-l').addEventListener('click', () => {
       if (!selectedItem) return;
       selectedItem.rotation.y -= Math.PI / 4;
+      nudgeItemOutOfWalls(selectedItem);
       saveFurnitureToLocal();
     });
     document.getElementById('sel-rot-r').addEventListener('click', () => {
       if (!selectedItem) return;
       selectedItem.rotation.y += Math.PI / 4;
+      nudgeItemOutOfWalls(selectedItem);
       saveFurnitureToLocal();
     });
     document.getElementById('sel-rot-90').addEventListener('click', () => {
       if (!selectedItem) return;
       selectedItem.rotation.y += Math.PI / 2;
+      nudgeItemOutOfWalls(selectedItem);
       saveFurnitureToLocal();
     });
     document.querySelectorAll('#sel-floor-pill button').forEach(b => {
@@ -3652,6 +3779,7 @@
       const k = e.key.toLowerCase();
       if (k === 'r') {
         selectedItem.rotation.y += e.shiftKey ? Math.PI / 2 : Math.PI / 4;
+        nudgeItemOutOfWalls(selectedItem);
         saveFurnitureToLocal();
       } else if (k === 'backspace' || k === 'delete') {
         e.preventDefault();
@@ -3760,6 +3888,12 @@
         if (snap) {
           nx = Math.round(nx * 10) / 10;
           nz = Math.round(nz * 10) / 10;
+        }
+        const collide = document.getElementById('tog-collide').checked && !e.altKey;
+        if (collide) {
+          const res = resolveWallMove(selectedItem, nx, nz);
+          nx = res.x;
+          nz = res.z;
         }
         selectedItem.position.x = nx;
         selectedItem.position.z = nz;
