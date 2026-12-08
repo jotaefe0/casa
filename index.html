@@ -362,6 +362,111 @@
       font-weight: 600;
       border-radius: 6px;
     }
+    .furn-grid button.placing-active {
+      background: #e8590c;
+      color: #ffffff;
+      border-color: #e8590c;
+      box-shadow: 0 0 0 2px rgba(232, 89, 12, 0.28);
+    }
+
+    /* Floating Tool HUDs (Placement Mode & Ruler Mode) */
+    .tool-hud {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(24, 34, 30, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      white-space: nowrap;
+    }
+    .tool-hud.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .tool-hud .tool-accent {
+      color: #ffa94d;
+      font-weight: 800;
+    }
+    .tool-hud .tool-hint {
+      opacity: 0.78;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .tool-hud button {
+      padding: 3px 8px;
+      font-size: 10.5px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+    }
+    .tool-hud button:hover { background: rgba(255, 255, 255, 0.28); }
+
+    /* Projected 2D Ruler Distance Labels */
+    #ruler-labels {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9;
+      overflow: hidden;
+    }
+    .ruler-label {
+      position: fixed;
+      transform: translate(-50%, -120%);
+      background: rgba(24, 34, 30, 0.92);
+      color: #ffffff;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .ruler-label.live {
+      background: rgba(217, 72, 15, 0.94);
+      border-color: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+    }
+    .ruler-label .rl-sub {
+      font-size: 10px;
+      font-weight: 500;
+      opacity: 0.82;
+    }
+    .ruler-label .rl-del {
+      appearance: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 11px;
+      line-height: 16px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .ruler-label .rl-del:hover { background: #c92a2a; }
     .furn-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -616,12 +721,16 @@
       }
       .floor-bar::-webkit-scrollbar { display: none; }
       .floor-bar button { padding: 8px 11px; font-size: 11.5px; flex-shrink: 0; height: auto; }
-      .tour-hud {
+      .tour-hud, .tool-hud {
         top: calc(54px + env(safe-area-inset-top));
         font-size: 11px;
         padding: 6px 10px;
         max-width: calc(100vw - 20px);
+        white-space: normal;
+        flex-wrap: wrap;
+        justify-content: center;
       }
+      .tool-hud .tool-hint { display: none; }
       .sel-bar {
         bottom: calc(64px + env(safe-area-inset-bottom));
         max-width: calc(100vw - 16px);
@@ -666,6 +775,7 @@
     <button data-mode="exploded">Exploded 3D</button>
     <button id="btn-halfwalls" title="Slice walls to waist height so nothing blocks your view">Half Walls</button>
     <button id="btn-walkmode" title="First-person look-in-place mode + WASD walk">Walk Mode</button>
+    <button id="btn-ruler" title="Measure distances in 3D (M)">📏 Ruler</button>
     <button id="btn-tour" class="tour-btn" title="Smooth guided eye-level walkthrough (Space)">▶ Play Tour</button>
   </div>
 
@@ -675,6 +785,22 @@
     <button id="tour-speed" title="Cycle walkthrough speed">1×</button>
     <button id="tour-stop" title="Stop tour">Stop</button>
   </div>
+
+  <div id="place-hud" class="tool-hud">
+    <span>Placing: <span id="place-label" class="tool-accent">Item</span></span>
+    <span class="tool-hint">Click floor to drop · R rotate · Shift+click multi · Esc cancel</span>
+    <button id="place-rot-btn" title="Rotate +45° (R)">↻ 45°</button>
+    <button id="place-cancel-btn" title="Cancel placement (Esc)">Cancel</button>
+  </div>
+
+  <div id="ruler-hud" class="tool-hud">
+    <span>📏 Ruler: <span id="ruler-readout" class="tool-accent">Click start point</span></span>
+    <span class="tool-hint">Click 2 points · Shift: axis lock · Alt: free snap</span>
+    <button id="ruler-clear-btn" title="Clear all measurements">Clear</button>
+    <button id="ruler-done-btn" title="Exit Ruler Mode (Esc)">Done</button>
+  </div>
+
+  <div id="ruler-labels"></div>
 
   <!-- Minimalist Furniture Sandbox Toggle & Collapsible Drawer -->
   <button id="btn-furn-toggle" class="furn-toggle-btn">+ Furniture Sandbox</button>
@@ -763,13 +889,21 @@
       <button id="btn-create-custom" style="background:#1b3a32; color:#fff; border-color:#1b3a32;">+ Add Custom Piece</button>
     </div>
 
-    <label class="toggle-row" style="font-size:11.5px; padding-top:4px; border-top:1px solid rgba(0,0,0,0.07);">
+    <label class="toggle-row" style="font-size:11.5px; padding-top:4px; border-top:1px solid rgba(0,0,0,0.07);" title="Snap furniture to 10 cm grid (hold Shift to bypass)">
       <span>Snap to 10 cm grid</span>
       <input type="checkbox" id="tog-snap" checked />
     </label>
-    <label class="toggle-row" style="font-size:11.5px;" title="Prevent furniture from passing through walls (hold Alt to bypass)">
+    <label class="toggle-row" style="font-size:11.5px;" title="Softly align edges &amp; centers with nearby furniture (hold Shift to bypass)">
+      <span>Smart Alignment</span>
+      <input type="checkbox" id="tog-align" checked />
+    </label>
+    <label class="toggle-row" style="font-size:11.5px;" title="Stop flush against walls; push firmly past to pass through (hold Alt to bypass)">
       <span>Wall Collision</span>
       <input type="checkbox" id="tog-collide" checked />
+    </label>
+    <label class="toggle-row" style="font-size:11.5px;" title="Stop flush against other furniture; push firmly past to pass through (hold Alt to bypass)">
+      <span>Item Collision</span>
+      <input type="checkbox" id="tog-item-collide" checked />
     </label>
 
     <!-- Templates & Randomizer -->
@@ -2214,6 +2348,10 @@
     }
 
     function setWalkMode(on) {
+      if (on) {
+        if (typeof cancelPlacementMode === 'function') cancelPlacementMode();
+        if (typeof setRulerMode === 'function') setRulerMode(false);
+      }
       walkMode = on;
       document.getElementById('btn-walkmode').classList.toggle('active', on);
       controls.enabled = !on;
@@ -2470,6 +2608,8 @@
     function startTour() {
       // Ensure assembled Full House with full walls & roof visible for realistic walkthrough
       if (walkMode) setWalkMode(false);
+      if (typeof cancelPlacementMode === 'function') cancelPlacementMode();
+      if (typeof setRulerMode === 'function') setRulerMode(false);
       setHalfWalls(false);
       explodeTarget = 0;
       explodeProgress = 0;
@@ -2590,6 +2730,7 @@
       document.querySelectorAll('#spawn-floor-pill button').forEach(b => {
         b.classList.toggle('active', Number(b.dataset.sf) === f);
       });
+      if (typeof refreshPlacementFloorY === 'function') refreshPlacementFloorY();
     }
     document.querySelectorAll('#spawn-floor-pill button').forEach(b => {
       b.addEventListener('click', () => setSpawnFloor(Number(b.dataset.sf)));
@@ -3524,6 +3665,817 @@
       showToast(`🎲 ${pal.name} • ${lowerOpt.label} • ${bed2Opt.label}`);
     }
 
+    // =========================================================================
+    // PLACEMENT MODE (LIVE 3D "X" CURSOR + FOOTPRINT), SOFT ALIGNMENT GUIDES,
+    // PUSH-THROUGH WALL & ITEM COLLISION, AND 3D ARCHITECTURAL RULER
+    // =========================================================================
+    const FLAT_FLOOR_TYPES = new Set(['rug', 'yoga_mat']);
+    const WALL_PUSH_THRESHOLD = 0.55; // m past flush contact before popping through a wall
+    const ITEM_PUSH_THRESHOLD = 0.45; // m past flush contact before popping through another item
+    const ALIGN_THRESHOLD = 0.14;     // m magnetic soft-alignment pull radius
+    const ALIGN_NEIGHBOR_RANGE = 6.5; // m perpendicular scan range for alignment
+
+    const bypassedObstacles = new Set(); // obstacles temporarily yielded during current drag
+    const baseFootprintCache = {};       // type -> { w, d }
+
+    function getItemBaseFootprint(type) {
+      if (!baseFootprintCache[type]) {
+        const tmp = createFurnitureMesh(type);
+        baseFootprintCache[type] = { w: tmp.userData.baseW, d: tmp.userData.baseD };
+      }
+      return baseFootprintCache[type];
+    }
+
+    function getHalfExtentsFromDims(w, d, rotY) {
+      const c = Math.abs(Math.cos(rotY));
+      const s = Math.abs(Math.sin(rotY));
+      return { hx: (c * w + s * d) / 2, hz: (s * w + c * d) / 2 };
+    }
+
+    // Exact rotated XZ half-extents of a furniture item
+    function getItemHalfExtents(item) {
+      const dims = getCurrentDimensions(item);
+      return getHalfExtentsFromDims(dims.w, dims.d, item.rotation.y);
+    }
+
+    function getFloorWorldY(floor, yOff = 0) {
+      return floorY(floor, yOff) + (floor === 2 ? gUpper.position.y : 0);
+    }
+
+    // Collect solid furniture colliders on the same floor whose vertical span overlaps `item`
+    function getItemColliders(item) {
+      if (FLAT_FLOOR_TYPES.has(item.userData.type)) return [];
+      const floor = item.userData.floor;
+      const aDims = getCurrentDimensions(item);
+      const aMinY = item.userData.yOff || 0;
+      const aMaxY = aMinY + aDims.h;
+      const out = [];
+      for (let i = 0; i < furnitureList.length; i++) {
+        const other = furnitureList[i];
+        if (other === item || other.userData.floor !== floor) continue;
+        if (FLAT_FLOOR_TYPES.has(other.userData.type)) continue;
+        const bDims = getCurrentDimensions(other);
+        const bMinY = other.userData.yOff || 0;
+        const bMaxY = bMinY + bDims.h;
+        if (aMaxY <= bMinY + 0.02 || aMinY >= bMaxY - 0.02) continue;
+        const { hx, hz } = getItemHalfExtents(other);
+        out.push({
+          minX: other.position.x - hx,
+          maxX: other.position.x + hx,
+          minZ: other.position.z - hz,
+          maxZ: other.position.z + hz,
+          key: other,
+          threshold: ITEM_PUSH_THRESHOLD,
+          kind: 'item',
+        });
+      }
+      return out;
+    }
+
+    function getActiveObstacles(item, wallCollide, itemCollide) {
+      const out = [];
+      if (wallCollide) {
+        const walls = wallColliders[item.userData.floor] || [];
+        for (let i = 0; i < walls.length; i++) {
+          const b = walls[i];
+          out.push({
+            minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ,
+            key: b, threshold: WALL_PUSH_THRESHOLD, kind: 'wall',
+          });
+        }
+      }
+      if (itemCollide) {
+        const items = getItemColliders(item);
+        for (let i = 0; i < items.length; i++) out.push(items[i]);
+      }
+      return out;
+    }
+
+    function boxOverlaps(cx, cz, hx, hz, b, margin = 0) {
+      return (cx + hx + margin) > b.minX && (cx - hx - margin) < b.maxX &&
+             (cz + hz + margin) > b.minZ && (cz - hz - margin) < b.maxZ;
+    }
+
+    function findFirstOverlap(obstacles, cx, cz, hx, hz) {
+      for (let i = 0; i < obstacles.length; i++) {
+        if (boxOverlaps(cx, cz, hx, hz, obstacles[i])) return obstacles[i];
+      }
+      return null;
+    }
+
+    function seedInitialBypassedObstacles(item) {
+      bypassedObstacles.clear();
+      const { hx, hz } = getItemHalfExtents(item);
+      const all = getActiveObstacles(item, true, true);
+      for (let i = 0; i < all.length; i++) {
+        if (boxOverlaps(item.position.x, item.position.z, hx, hz, all[i])) {
+          bypassedObstacles.add(all[i].key);
+        }
+      }
+    }
+
+    // Unified sub-stepped axis-separated wall + item collision with "push hard to pass through"
+    function resolveFurnitureMove(item, targetX, targetZ, rawX, rawZ, wallCollide, itemCollide) {
+      const { hx, hz } = getItemHalfExtents(item);
+      const EPS = 0.004;
+      const allObs = getActiveObstacles(item, wallCollide, itemCollide);
+
+      // Re-solidify any previously bypassed obstacle once the item has cleanly cleared it
+      if (bypassedObstacles.size > 0) {
+        for (let i = 0; i < allObs.length; i++) {
+          const o = allObs[i];
+          if (bypassedObstacles.has(o.key) && !boxOverlaps(item.position.x, item.position.z, hx, hz, o, 0.015)) {
+            bypassedObstacles.delete(o.key);
+          }
+        }
+      }
+
+      const runStep = () => {
+        const obstacles = allObs.filter(o => !bypassedObstacles.has(o.key));
+        let cx = item.position.x;
+        let cz = item.position.z;
+        const dist = Math.hypot(targetX - cx, targetZ - cz);
+        const steps = Math.max(1, Math.ceil(dist / 0.05));
+        const sx = (targetX - cx) / steps;
+        const sz = (targetZ - cz) / steps;
+        let hitX = null;
+        let hitZ = null;
+
+        for (let i = 0; i < steps; i++) {
+          if (Math.abs(sx) > 1e-6) {
+            const nx = cx + sx;
+            const hit = findFirstOverlap(obstacles, nx, cz, hx, hz);
+            if (!hit) {
+              cx = nx;
+            } else {
+              hitX = hit;
+              if (sx > 0) cx = Math.min(cx, hit.minX - hx - EPS);
+              else        cx = Math.max(cx, hit.maxX + hx + EPS);
+            }
+          }
+          if (Math.abs(sz) > 1e-6) {
+            const nz = cz + sz;
+            const hit = findFirstOverlap(obstacles, cx, nz, hx, hz);
+            if (!hit) {
+              cz = nz;
+            } else {
+              hitZ = hit;
+              if (sz > 0) cz = Math.min(cz, hit.minZ - hz - EPS);
+              else        cz = Math.max(cz, hit.maxZ + hz + EPS);
+            }
+          }
+        }
+        return { cx, cz, hitX, hitZ };
+      };
+
+      let res = runStep();
+      let maxTension = 0;
+      let brokeThrough = false;
+
+      if (res.hitX) {
+        const pullX = Math.abs(rawX - res.cx);
+        maxTension = Math.max(maxTension, pullX / res.hitX.threshold);
+        if (pullX >= res.hitX.threshold) {
+          bypassedObstacles.add(res.hitX.key);
+          brokeThrough = true;
+        }
+      }
+      if (res.hitZ) {
+        const pullZ = Math.abs(rawZ - res.cz);
+        maxTension = Math.max(maxTension, pullZ / res.hitZ.threshold);
+        if (pullZ >= res.hitZ.threshold) {
+          bypassedObstacles.add(res.hitZ.key);
+          brokeThrough = true;
+        }
+      }
+
+      if (brokeThrough) {
+        res = runStep();
+        maxTension = 0;
+      }
+
+      return { x: res.cx, z: res.cz, tension: maxTension };
+    }
+
+    // Gently push an item out of walls / other furniture if rotating, resizing, or releasing mid-obstacle
+    function nudgeItemOutOfCollisions(item, opts = {}) {
+      const wallCollide = opts.walls !== undefined ? opts.walls : !!document.getElementById('tog-collide')?.checked;
+      const itemCollide = opts.items !== undefined ? opts.items : !!document.getElementById('tog-item-collide')?.checked;
+      if (!wallCollide && !itemCollide) return;
+      const { hx, hz } = getItemHalfExtents(item);
+      const EPS = 0.005;
+      const obstacles = getActiveObstacles(item, wallCollide, itemCollide);
+      for (let iter = 0; iter < 8; iter++) {
+        const b = findFirstOverlap(obstacles, item.position.x, item.position.z, hx, hz);
+        if (!b) break;
+        const pushLeft  = (item.position.x + hx) - b.minX;
+        const pushRight = b.maxX - (item.position.x - hx);
+        const pushUp    = (item.position.z + hz) - b.minZ;
+        const pushDown  = b.maxZ - (item.position.z - hz);
+        const minPush = Math.min(pushLeft, pushRight, pushUp, pushDown);
+        if (minPush === pushLeft)       item.position.x -= pushLeft + EPS;
+        else if (minPush === pushRight) item.position.x += pushRight + EPS;
+        else if (minPush === pushUp)    item.position.z -= pushUp + EPS;
+        else                            item.position.z += pushDown + EPS;
+      }
+    }
+
+    // Soft Alignment Guides (edges, centers & flush-adjacent snapping + 3D visual guide lines)
+    const gAlignGuides = new THREE.Group();
+    gAlignGuides.name = 'Alignment_Guides';
+    scene.add(gAlignGuides);
+    const alignLineMat = new THREE.LineBasicMaterial({
+      color: 0x0ca678, transparent: true, opacity: 0.92, depthTest: false,
+    });
+
+    function clearAlignmentGuides() {
+      while (gAlignGuides.children.length > 0) {
+        const c = gAlignGuides.children.pop();
+        if (c.geometry) c.geometry.dispose();
+      }
+    }
+
+    function renderAlignmentGuides(guides, floor) {
+      clearAlignmentGuides();
+      if (!guides || guides.length === 0) return;
+      const y = getFloorWorldY(floor, 0.03);
+      const pts = [];
+      const tick = 0.14;
+      for (const g of guides) {
+        if (g.axis === 'x') {
+          pts.push(g.pos, y, g.from, g.pos, y, g.to);
+          pts.push(g.pos - tick, y, g.from, g.pos + tick, y, g.from);
+          pts.push(g.pos - tick, y, g.to,   g.pos + tick, y, g.to);
+        } else {
+          pts.push(g.from, y, g.pos, g.to, y, g.pos);
+          pts.push(g.from, y, g.pos - tick, g.from, y, g.pos + tick);
+          pts.push(g.to,   y, g.pos - tick, g.to,   y, g.pos + tick);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const lines = new THREE.LineSegments(geo, alignLineMat);
+      lines.renderOrder = 997;
+      gAlignGuides.add(lines);
+    }
+
+    function computeSoftAlignment(floor, rawX, rawZ, hx, hz, excludeItem = null) {
+      let bestX = null;
+      let bestZ = null;
+      const FLUSH_GAP = 0.005;
+
+      for (let i = 0; i < furnitureList.length; i++) {
+        const other = furnitureList[i];
+        if (other === excludeItem || other.userData.floor !== floor) continue;
+        const { hx: ohx, hz: ohz } = getItemHalfExtents(other);
+        const ox = other.position.x;
+        const oz = other.position.z;
+        const oMinX = ox - ohx, oMaxX = ox + ohx;
+        const oMinZ = oz - ohz, oMaxZ = oz + ohz;
+
+        // X-axis alignment candidates (vertical guide line along Z)
+        if (Math.abs(rawZ - oz) <= ALIGN_NEIGHBOR_RANGE + hz + ohz) {
+          const xCands = [
+            { snap: oMinX + hx,             line: oMinX },
+            { snap: oMaxX - hx,             line: oMaxX },
+            { snap: ox,                     line: ox },
+            { snap: oMaxX + hx + FLUSH_GAP, line: oMaxX },
+            { snap: oMinX - hx - FLUSH_GAP, line: oMinX },
+          ];
+          for (const c of xCands) {
+            const d = Math.abs(c.snap - rawX);
+            if (d <= ALIGN_THRESHOLD && (!bestX || d < bestX.delta)) {
+              bestX = { delta: d, snap: c.snap, line: c.line, oMinZ, oMaxZ };
+            }
+          }
+        }
+
+        // Z-axis alignment candidates (horizontal guide line along X)
+        if (Math.abs(rawX - ox) <= ALIGN_NEIGHBOR_RANGE + hx + ohx) {
+          const zCands = [
+            { snap: oMinZ + hz,             line: oMinZ },
+            { snap: oMaxZ - hz,             line: oMaxZ },
+            { snap: oz,                     line: oz },
+            { snap: oMaxZ + hz + FLUSH_GAP, line: oMaxZ },
+            { snap: oMinZ - hz - FLUSH_GAP, line: oMinZ },
+          ];
+          for (const c of zCands) {
+            const d = Math.abs(c.snap - rawZ);
+            if (d <= ALIGN_THRESHOLD && (!bestZ || d < bestZ.delta)) {
+              bestZ = { delta: d, snap: c.snap, line: c.line, oMinX, oMaxX };
+            }
+          }
+        }
+      }
+
+      const finalX = bestX ? bestX.snap : rawX;
+      const finalZ = bestZ ? bestZ.snap : rawZ;
+      const guides = [];
+      if (bestX) {
+        guides.push({
+          axis: 'x',
+          pos: bestX.line,
+          from: Math.min(finalZ - hz, bestX.oMinZ) - 0.35,
+          to:   Math.max(finalZ + hz, bestX.oMaxZ) + 0.35,
+        });
+      }
+      if (bestZ) {
+        guides.push({
+          axis: 'z',
+          pos: bestZ.line,
+          from: Math.min(finalX - hx, bestZ.oMinX) - 0.35,
+          to:   Math.max(finalX + hx, bestZ.oMaxX) + 0.35,
+        });
+      }
+      return { x: finalX, z: finalZ, snappedX: !!bestX, snappedZ: !!bestZ, guides };
+    }
+
+    // -------------------------------------------------------------------------
+    // PLACEMENT MODE: Live 3D "X" Target Reticle + Exact Item Footprint Preview
+    // -------------------------------------------------------------------------
+    let placingSpec = null;   // { type, name?, color?, w?, d?, h?, label }
+    let placingBtnEl = null;
+    let placingRot = 0;
+    const placingPos = new THREE.Vector3(5, 0, 5);
+    let placingPosValid = false;
+
+    const placeCursorGroup = new THREE.Group();
+    placeCursorGroup.name = 'Placement_Cursor_X';
+    placeCursorGroup.visible = false;
+    scene.add(placeCursorGroup);
+
+    // High-contrast 3D "X" + center ring (always crisp on wood, concrete, tile & grass)
+    {
+      const xOutlineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.92 });
+      const xFillMat    = new THREE.MeshBasicMaterial({ color: 0xe8590c, depthTest: false, transparent: true, opacity: 0.98 });
+      const armGeoOuter = new THREE.BoxGeometry(0.76, 0.008, 0.095);
+      const armGeoInner = new THREE.BoxGeometry(0.70, 0.010, 0.052);
+      for (const ang of [Math.PI / 4, -Math.PI / 4]) {
+        const bg = new THREE.Mesh(armGeoOuter, xOutlineMat);
+        bg.rotation.y = ang;
+        bg.renderOrder = 998;
+        placeCursorGroup.add(bg);
+        const fg = new THREE.Mesh(armGeoInner, xFillMat);
+        fg.rotation.y = ang;
+        fg.position.y = 0.002;
+        fg.renderOrder = 999;
+        placeCursorGroup.add(fg);
+      }
+      const ringGeo = new THREE.RingGeometry(0.11, 0.145, 28);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ring = new THREE.Mesh(ringGeo, xOutlineMat);
+      ring.position.y = 0.003;
+      ring.renderOrder = 999;
+      placeCursorGroup.add(ring);
+    }
+
+    // Footprint preview outline (resized per item & rotated with R)
+    let placeFootprintLine = null;
+    const placeFootprintMat = new THREE.LineBasicMaterial({
+      color: 0x1b3a32, transparent: true, opacity: 0.85, depthTest: false,
+    });
+    const placeFootprintFillMat = new THREE.MeshBasicMaterial({
+      color: 0xe8590c, transparent: true, opacity: 0.13, depthTest: false, side: THREE.DoubleSide,
+    });
+    let placeFootprintFill = null;
+
+    function rebuildPlacementFootprint(w, d) {
+      if (placeFootprintLine) {
+        placeCursorGroup.remove(placeFootprintLine);
+        placeFootprintLine.geometry.dispose();
+      }
+      if (placeFootprintFill) {
+        placeCursorGroup.remove(placeFootprintFill);
+        placeFootprintFill.geometry.dispose();
+      }
+      const hw = w / 2, hd = d / 2;
+      const pts = new Float32Array([
+        -hw, 0.004, -hd,   hw, 0.004, -hd,
+         hw, 0.004,  hd,  -hw, 0.004,  hd,
+      ]);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+      placeFootprintLine = new THREE.LineLoop(geo, placeFootprintMat);
+      placeFootprintLine.rotation.y = placingRot;
+      placeFootprintLine.renderOrder = 997;
+      placeCursorGroup.add(placeFootprintLine);
+
+      const fGeo = new THREE.PlaneGeometry(w, d);
+      fGeo.rotateX(-Math.PI / 2);
+      placeFootprintFill = new THREE.Mesh(fGeo, placeFootprintFillMat);
+      placeFootprintFill.position.y = 0.001;
+      placeFootprintFill.rotation.y = placingRot;
+      placeFootprintFill.renderOrder = 996;
+      placeCursorGroup.add(placeFootprintFill);
+    }
+
+    function refreshPlacementFloorY() {
+      if (!placingSpec) return;
+      if (spawnFloor === 2 && !gUpper.visible) setLayers({ roof: false, upper: true, gceil: true });
+      placeCursorGroup.position.y = getFloorWorldY(spawnFloor, 0.03);
+      document.getElementById('place-label').textContent = `${placingSpec.label} (${spawnFloor === 1 ? '1F' : '2F'})`;
+    }
+
+    function startPlacementMode(spec, btnEl = null) {
+      if (placingSpec && placingBtnEl && placingBtnEl === btnEl) {
+        cancelPlacementMode();
+        return;
+      }
+      if (walkMode) setWalkMode(false);
+      if (typeof setRulerMode === 'function' && rulerMode) setRulerMode(false);
+      selectFurniture(null);
+      if (placingBtnEl) placingBtnEl.classList.remove('placing-active');
+
+      placingSpec = spec;
+      placingBtnEl = btnEl;
+      placingRot = 0;
+      if (placingBtnEl) placingBtnEl.classList.add('placing-active');
+
+      if (spawnFloor === 2 && !gUpper.visible) setLayers({ roof: false, upper: true, gceil: true });
+
+      const base = getItemBaseFootprint(spec.type);
+      const pw = spec.w || base.w;
+      const pd = spec.d || base.d;
+      placingSpec._w = pw;
+      placingSpec._d = pd;
+      rebuildPlacementFootprint(pw, pd);
+
+      // Show X immediately at current view center so user sees it right away before moving cursor
+      const initPos = getSpawnPosition(spawnFloor);
+      placingPos.set(initPos.x, getFloorWorldY(spawnFloor, 0.03), initPos.z);
+      placeCursorGroup.position.copy(placingPos);
+      placeCursorGroup.visible = true;
+      placingPosValid = true;
+
+      document.getElementById('place-label').textContent = `${spec.label} (${spawnFloor === 1 ? '1F' : '2F'})`;
+      document.getElementById('place-hud').classList.add('visible');
+      renderer.domElement.style.cursor = 'crosshair';
+      if (window.innerWidth <= 860) setFurnOpen(false);
+    }
+
+    function cancelPlacementMode() {
+      if (!placingSpec) return;
+      placingSpec = null;
+      if (placingBtnEl) placingBtnEl.classList.remove('placing-active');
+      placingBtnEl = null;
+      placingPosValid = false;
+      placeCursorGroup.visible = false;
+      clearAlignmentGuides();
+      document.getElementById('place-hud').classList.remove('visible');
+      renderer.domElement.style.cursor = 'auto';
+    }
+
+    function rotatePlacementPreview(deltaRad) {
+      if (!placingSpec) return;
+      placingRot += deltaRad;
+      if (placeFootprintLine) placeFootprintLine.rotation.y = placingRot;
+      if (placeFootprintFill) placeFootprintFill.rotation.y = placingRot;
+    }
+
+    function updatePlacementCursorFromPointer(e) {
+      if (!placingSpec) return;
+      updateNDC(e);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const wy = getFloorWorldY(spawnFloor, 0);
+      dragPlane.set(new THREE.Vector3(0, 1, 0), -wy);
+      if (!raycaster.ray.intersectPlane(dragPlane, dragHit)) return;
+
+      let rawX = Math.max(-2.5, Math.min(12.5, dragHit.x));
+      let rawZ = Math.max(-10.2, Math.min(15.2, dragHit.z));
+      let px = rawX;
+      let pz = rawZ;
+
+      const snapGrid = document.getElementById('tog-snap').checked && !e.shiftKey;
+      const useAlign = document.getElementById('tog-align').checked && !e.shiftKey;
+
+      if (useAlign) {
+        const { hx, hz } = getHalfExtentsFromDims(placingSpec._w, placingSpec._d, placingRot);
+        const al = computeSoftAlignment(spawnFloor, rawX, rawZ, hx, hz, null);
+        px = al.snappedX ? al.x : (snapGrid ? Math.round(rawX * 10) / 10 : rawX);
+        pz = al.snappedZ ? al.z : (snapGrid ? Math.round(rawZ * 10) / 10 : rawZ);
+        renderAlignmentGuides(al.guides, spawnFloor);
+      } else {
+        clearAlignmentGuides();
+        if (snapGrid) {
+          px = Math.round(rawX * 10) / 10;
+          pz = Math.round(rawZ * 10) / 10;
+        }
+      }
+
+      placingPos.set(px, wy + 0.03, pz);
+      placeCursorGroup.position.copy(placingPos);
+      placeCursorGroup.visible = true;
+      placingPosValid = true;
+    }
+
+    function commitPlacementAtCursor(keepPlacing = false, e = null) {
+      if (!placingSpec || !placingPosValid) return;
+      const spec = placingSpec;
+      const item = addFurnitureItem({
+        type: spec.type,
+        name: spec.name || null,
+        color: spec.color || null,
+        w: spec.w || null,
+        d: spec.d || null,
+        h: spec.h || null,
+        x: placingPos.x,
+        z: placingPos.z,
+        rot: placingRot,
+        floor: spawnFloor,
+      }, !keepPlacing);
+
+      if (!e?.altKey) {
+        nudgeItemOutOfCollisions(item);
+        saveFurnitureToLocal();
+      }
+      showToast(`Placed ${spec.label} on ${spawnFloor === 1 ? '1st' : '2nd'} Floor`);
+      if (!keepPlacing) {
+        cancelPlacementMode();
+      }
+    }
+
+    document.getElementById('place-rot-btn').addEventListener('click', () => rotatePlacementPreview(Math.PI / 4));
+    document.getElementById('place-cancel-btn').addEventListener('click', cancelPlacementMode);
+
+    // -------------------------------------------------------------------------
+    // ARCHITECTURAL 3D RULER TOOL (POINT-TO-POINT, CORNER SNAP & AXIS LOCK)
+    // -------------------------------------------------------------------------
+    let rulerMode = false;
+    let rulerAnchor = null;       // THREE.Vector3 | null (Point A of live measurement)
+    let rulerHoverPt = null;      // THREE.Vector3 | null
+    const rulerMeasurements = []; // { id, a, b, group, labelEl }
+    let rulerIdSeq = 1;
+
+    const gRuler = new THREE.Group();
+    gRuler.name = 'Architectural_Ruler';
+    scene.add(gRuler);
+
+    const rulerLabelsContainer = document.getElementById('ruler-labels');
+    const rulerHudEl = document.getElementById('ruler-hud');
+    const rulerReadoutEl = document.getElementById('ruler-readout');
+    const btnRuler = document.getElementById('btn-ruler');
+
+    const rulerPinGeo = new THREE.SphereGeometry(0.055, 14, 10);
+    const rulerLiveMat = new THREE.LineBasicMaterial({ color: 0xe8590c, depthTest: false });
+    const rulerDoneMat = new THREE.LineBasicMaterial({ color: 0x0b7285, depthTest: false });
+    const rulerPinLiveMat = new THREE.MeshBasicMaterial({ color: 0xe8590c, depthTest: false });
+    const rulerPinDoneMat = new THREE.MeshBasicMaterial({ color: 0x0b7285, depthTest: false });
+
+    // Hover snap reticle
+    const rulerHoverGroup = new THREE.Group();
+    rulerHoverGroup.visible = false;
+    {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), rulerPinLiveMat);
+      dot.renderOrder = 1000;
+      const ringGeo = new THREE.RingGeometry(0.085, 0.115, 24);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, side: THREE.DoubleSide }));
+      ring.renderOrder = 999;
+      rulerHoverGroup.add(dot, ring);
+    }
+    gRuler.add(rulerHoverGroup);
+
+    // Live active preview line + pins + floating label
+    const rulerLiveGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const rulerLiveLine = new THREE.Line(rulerLiveGeo, rulerLiveMat);
+    rulerLiveLine.renderOrder = 999;
+    rulerLiveLine.visible = false;
+    const rulerLivePinA = new THREE.Mesh(rulerPinGeo, rulerPinLiveMat);
+    rulerLivePinA.renderOrder = 1000;
+    rulerLivePinA.visible = false;
+    gRuler.add(rulerLiveLine, rulerLivePinA);
+
+    const rulerLiveLabelEl = document.createElement('div');
+    rulerLiveLabelEl.className = 'ruler-label live';
+    rulerLiveLabelEl.style.display = 'none';
+    rulerLabelsContainer.appendChild(rulerLiveLabelEl);
+
+    function formatRulerText(a, b) {
+      const dist = a.distanceTo(b);
+      const dx = Math.abs(b.x - a.x);
+      const dy = Math.abs(b.y - a.y);
+      const dz = Math.abs(b.z - a.z);
+      const main = dist < 1 ? `${dist.toFixed(2)} m (${Math.round(dist * 100)} cm)` : `${dist.toFixed(2)} m`;
+      const parts = [];
+      if (dx > 0.05 && dz > 0.05) parts.push(`X ${dx.toFixed(2)} · Z ${dz.toFixed(2)}`);
+      if (dy > 0.05) parts.push(`H ${dy.toFixed(2)}`);
+      return { main, sub: parts.join(' · ') };
+    }
+
+    function setRulerMode(on) {
+      if (on === rulerMode) return;
+      rulerMode = on;
+      btnRuler.classList.toggle('active', on);
+      if (on) {
+        if (walkMode) setWalkMode(false);
+        cancelPlacementMode();
+        selectFurniture(null);
+        rulerAnchor = null;
+        rulerLiveLine.visible = false;
+        rulerLivePinA.visible = false;
+        rulerLiveLabelEl.style.display = 'none';
+        rulerReadoutEl.textContent = 'Click start point';
+        rulerHudEl.classList.add('visible');
+        renderer.domElement.style.cursor = 'crosshair';
+      } else {
+        rulerAnchor = null;
+        rulerHoverPt = null;
+        rulerHoverGroup.visible = false;
+        rulerLiveLine.visible = false;
+        rulerLivePinA.visible = false;
+        rulerLiveLabelEl.style.display = 'none';
+        rulerHudEl.classList.remove('visible');
+        renderer.domElement.style.cursor = 'auto';
+      }
+    }
+
+    function clearAllRulerMeasurements() {
+      while (rulerMeasurements.length > 0) {
+        const m = rulerMeasurements.pop();
+        gRuler.remove(m.group);
+        m.group.traverse(obj => { if (obj.geometry && obj.geometry !== rulerPinGeo) obj.geometry.dispose(); });
+        m.labelEl.remove();
+      }
+      rulerAnchor = null;
+      rulerLiveLine.visible = false;
+      rulerLivePinA.visible = false;
+      rulerLiveLabelEl.style.display = 'none';
+      if (rulerMode) rulerReadoutEl.textContent = 'Click start point';
+    }
+
+    function removeRulerMeasurement(id) {
+      const idx = rulerMeasurements.findIndex(m => m.id === id);
+      if (idx === -1) return;
+      const [m] = rulerMeasurements.splice(idx, 1);
+      gRuler.remove(m.group);
+      m.group.traverse(obj => { if (obj.geometry && obj.geometry !== rulerPinGeo) obj.geometry.dispose(); });
+      m.labelEl.remove();
+    }
+
+    function addLockedRulerSegment(ptA, ptB) {
+      const a = ptA.clone();
+      const b = ptB.clone();
+      const grp = new THREE.Group();
+      const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+      const line = new THREE.Line(geo, rulerDoneMat);
+      line.renderOrder = 998;
+      const pinA = new THREE.Mesh(rulerPinGeo, rulerPinDoneMat);
+      pinA.position.copy(a);
+      pinA.renderOrder = 999;
+      const pinB = new THREE.Mesh(rulerPinGeo, rulerPinDoneMat);
+      pinB.position.copy(b);
+      pinB.renderOrder = 999;
+      grp.add(line, pinA, pinB);
+      gRuler.add(grp);
+
+      const id = rulerIdSeq++;
+      const { main, sub } = formatRulerText(a, b);
+      const labelEl = document.createElement('div');
+      labelEl.className = 'ruler-label';
+      labelEl.innerHTML = `<span>${main}${sub ? ` <span class="rl-sub">(${sub})</span>` : ''}</span><button class="rl-del" title="Remove measurement">×</button>`;
+      labelEl.querySelector('.rl-del').addEventListener('click', ev => {
+        ev.stopPropagation();
+        removeRulerMeasurement(id);
+      });
+      rulerLabelsContainer.appendChild(labelEl);
+
+      rulerMeasurements.push({ id, a, b, group: grp, labelEl });
+      rulerReadoutEl.textContent = `${main} — click next point`;
+    }
+
+    function getRulerSnapPoint(e, anchorPt = null) {
+      updateNDC(e);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const targets = [gGround, ...(gUpper.visible ? [gUpper] : []), gSite];
+      const hits = raycaster.intersectObjects(targets, true);
+      let pt = null;
+      if (hits.length > 0) {
+        pt = hits[0].point.clone();
+      } else {
+        const wy = getFloorWorldY(spawnFloor, 0);
+        dragPlane.set(new THREE.Vector3(0, 1, 0), -wy);
+        if (raycaster.ray.intersectPlane(dragPlane, dragHit)) pt = dragHit.clone();
+      }
+      if (!pt) return null;
+
+      if (!e.altKey) {
+        const floor2Y = Y2 + gUpper.position.y;
+        const fl = (gUpper.visible && pt.y >= floor2Y - 0.35) ? 2 : 1;
+        const fy = fl === 2 ? floor2Y : 0;
+        if (Math.abs(pt.y - fy) < 0.08) pt.y = fy;
+
+        // Soft snap X/Z to nearby wall & furniture edges/corners
+        const SNAP_R = 0.14;
+        let bestX = null, bestDX = SNAP_R;
+        let bestZ = null, bestDZ = SNAP_R;
+        const testEdge = (val, cur, isX) => {
+          const d = Math.abs(val - cur);
+          if (isX && d < bestDX) { bestDX = d; bestX = val; }
+          if (!isX && d < bestDZ) { bestDZ = d; bestZ = val; }
+        };
+
+        const walls = wallColliders[fl] || [];
+        for (let i = 0; i < walls.length; i++) {
+          const b = walls[i];
+          if (pt.z >= b.minZ - 0.35 && pt.z <= b.maxZ + 0.35) {
+            testEdge(b.minX, pt.x, true);
+            testEdge(b.maxX, pt.x, true);
+          }
+          if (pt.x >= b.minX - 0.35 && pt.x <= b.maxX + 0.35) {
+            testEdge(b.minZ, pt.z, false);
+            testEdge(b.maxZ, pt.z, false);
+          }
+        }
+        for (let i = 0; i < furnitureList.length; i++) {
+          const it = furnitureList[i];
+          if (it.userData.floor !== fl) continue;
+          const { hx, hz } = getItemHalfExtents(it);
+          const minX = it.position.x - hx, maxX = it.position.x + hx;
+          const minZ = it.position.z - hz, maxZ = it.position.z + hz;
+          if (pt.z >= minZ - 0.35 && pt.z <= maxZ + 0.35) {
+            testEdge(minX, pt.x, true);
+            testEdge(maxX, pt.x, true);
+          }
+          if (pt.x >= minX - 0.35 && pt.x <= maxX + 0.35) {
+            testEdge(minZ, pt.z, false);
+            testEdge(maxZ, pt.z, false);
+          }
+        }
+        pt.x = bestX !== null ? bestX : Math.round(pt.x * 20) / 20;
+        pt.z = bestZ !== null ? bestZ : Math.round(pt.z * 20) / 20;
+      }
+
+      // Shift locks orthogonal axis (X, Z, or vertical Y) from anchor point
+      if (anchorPt && e.shiftKey) {
+        const dx = Math.abs(pt.x - anchorPt.x);
+        const dy = Math.abs(pt.y - anchorPt.y);
+        const dz = Math.abs(pt.z - anchorPt.z);
+        if (dx >= dy && dx >= dz) {
+          pt.y = anchorPt.y;
+          pt.z = anchorPt.z;
+        } else if (dz >= dx && dz >= dy) {
+          pt.x = anchorPt.x;
+          pt.y = anchorPt.y;
+        } else {
+          pt.x = anchorPt.x;
+          pt.z = anchorPt.z;
+        }
+      }
+      return pt;
+    }
+
+    function updateRulerPreviewFromPointer(e) {
+      if (!rulerMode) return;
+      const pt = getRulerSnapPoint(e, rulerAnchor);
+      if (!pt) {
+        rulerHoverGroup.visible = false;
+        return;
+      }
+      rulerHoverPt = pt;
+      rulerHoverGroup.position.copy(pt);
+      rulerHoverGroup.visible = true;
+
+      if (rulerAnchor) {
+        const posAttr = rulerLiveGeo.attributes.position;
+        posAttr.setXYZ(0, rulerAnchor.x, rulerAnchor.y, rulerAnchor.z);
+        posAttr.setXYZ(1, pt.x, pt.y, pt.z);
+        posAttr.needsUpdate = true;
+        rulerLiveGeo.computeBoundingSphere();
+        rulerLiveLine.visible = true;
+        const { main, sub } = formatRulerText(rulerAnchor, pt);
+        rulerReadoutEl.textContent = sub ? `${main} (${sub})` : main;
+        rulerLiveLabelEl.innerHTML = `<span>${main}${sub ? ` <span class="rl-sub">(${sub})</span>` : ''}</span>`;
+        rulerLiveLabelEl.style.display = 'flex';
+      }
+    }
+
+    const _projMid = new THREE.Vector3();
+    function updateRulerLabels() {
+      const w = window.innerWidth, h = window.innerHeight;
+      const positionBadge = (el, a, b) => {
+        _projMid.addVectors(a, b).multiplyScalar(0.5);
+        _projMid.project(camera);
+        if (_projMid.z > 1) {
+          el.style.visibility = 'hidden';
+          return;
+        }
+        el.style.visibility = 'visible';
+        el.style.left = `${(_projMid.x * 0.5 + 0.5) * w}px`;
+        el.style.top  = `${(-_projMid.y * 0.5 + 0.5) * h}px`;
+      };
+      if (rulerMode && rulerAnchor && rulerHoverPt && rulerLiveLine.visible) {
+        positionBadge(rulerLiveLabelEl, rulerAnchor, rulerHoverPt);
+      }
+      for (let i = 0; i < rulerMeasurements.length; i++) {
+        const m = rulerMeasurements[i];
+        positionBadge(m.labelEl, m.a, m.b);
+      }
+    }
+
+    btnRuler.addEventListener('click', () => setRulerMode(!rulerMode));
+    document.getElementById('ruler-clear-btn').addEventListener('click', clearAllRulerMeasurements);
+    document.getElementById('ruler-done-btn').addEventListener('click', () => setRulerMode(false));
+
     // Furniture Drawer UI wiring (mutually exclusive with Controls on mobile <= 860px)
     const furnDrawer = document.getElementById('furn-drawer');
     const furnToggle = document.getElementById('btn-furn-toggle');
@@ -3537,10 +4489,7 @@
     document.querySelectorAll('#furn-drawer button[data-add]').forEach(btn => {
       btn.addEventListener('click', () => {
         const type = btn.dataset.add;
-        const pos = getSpawnPosition(spawnFloor);
-        if (spawnFloor === 2 && !gUpper.visible) setLayers({ roof: false, upper: true, gceil: true });
-        addFurnitureItem({ type, x: pos.x, z: pos.z, floor: spawnFloor }, true);
-        showToast(`Added ${FURN_META[type].label} on ${spawnFloor === 1 ? '1st' : '2nd'} Floor — drag to move!`);
+        startPlacementMode({ type, label: FURN_META[type].label }, btn);
       });
     });
 
@@ -3587,7 +4536,7 @@
       fileInput.value = '';
     });
 
-    // Custom Piece Builder button
+    // Custom Piece Builder button -> enters Placement Mode with exact W x D footprint at X cursor
     document.getElementById('btn-create-custom').addEventListener('click', () => {
       const name = (document.getElementById('cb-name').value || 'Custom Piece').trim();
       const type = document.getElementById('cb-style').value;
@@ -3595,10 +4544,7 @@
       const w = parseFloat(document.getElementById('cb-w').value) || 1.2;
       const d = parseFloat(document.getElementById('cb-d').value) || 0.6;
       const h = parseFloat(document.getElementById('cb-h').value) || 0.75;
-      const pos = getSpawnPosition(spawnFloor);
-      if (spawnFloor === 2 && !gUpper.visible) setLayers({ roof: false, upper: true, gceil: true });
-      addFurnitureItem({ type, name, color, w, d, h, x: pos.x, z: pos.z, floor: spawnFloor }, true);
-      showToast(`Created "${name}" (${w.toFixed(2)}×${d.toFixed(2)}×${h.toFixed(2)} m)`);
+      startPlacementMode({ type, name, color, w, d, h, label: `${name} (${w.toFixed(2)}×${d.toFixed(2)}m)` }, null);
     });
 
     // Selected item toolbar controls
@@ -3607,91 +4553,6 @@
       selectedItem.userData.name = e.target.value;
       saveFurnitureToLocal();
     });
-    // Exact rotated XZ half-extents of a furniture item (for wall collision & flush-wall sliding)
-    function getItemHalfExtents(item) {
-      const dims = getCurrentDimensions(item);
-      const c = Math.abs(Math.cos(item.rotation.y));
-      const s = Math.abs(Math.sin(item.rotation.y));
-      return {
-        hx: (c * dims.w + s * dims.d) / 2,
-        hz: (s * dims.w + c * dims.d) / 2,
-      };
-    }
-
-    function overlapsAnyWall(floor, cx, cz, hx, hz) {
-      const boxes = wallColliders[floor] || [];
-      const minX = cx - hx, maxX = cx + hx, minZ = cz - hz, maxZ = cz + hz;
-      for (let i = 0; i < boxes.length; i++) {
-        const b = boxes[i];
-        if (maxX > b.minX && minX < b.maxX && maxZ > b.minZ && minZ < b.maxZ) return b;
-      }
-      return null;
-    }
-
-    // Sub-stepped axis-separated wall collision so fast drags never tunnel through thin walls,
-    // and items glide cleanly flush along walls!
-    function resolveWallMove(item, targetX, targetZ) {
-      const floor = item.userData.floor;
-      const { hx, hz } = getItemHalfExtents(item);
-      const EPS = 0.004;
-      let cx = item.position.x;
-      let cz = item.position.z;
-
-      // If item currently starts overlapping a wall (e.g. rotated into one), gently push it free first
-      const dist = Math.hypot(targetX - cx, targetZ - cz);
-      const steps = Math.max(1, Math.ceil(dist / 0.05));
-      const sx = (targetX - cx) / steps;
-      const sz = (targetZ - cz) / steps;
-
-      for (let i = 0; i < steps; i++) {
-        // Step X
-        if (Math.abs(sx) > 1e-6) {
-          const nx = cx + sx;
-          const hit = overlapsAnyWall(floor, nx, cz, hx, hz);
-          if (!hit) {
-            cx = nx;
-          } else if (sx > 0) {
-            cx = Math.min(cx, hit.minX - hx - EPS);
-          } else {
-            cx = Math.max(cx, hit.maxX + hx + EPS);
-          }
-        }
-        // Step Z
-        if (Math.abs(sz) > 1e-6) {
-          const nz = cz + sz;
-          const hit = overlapsAnyWall(floor, cx, nz, hx, hz);
-          if (!hit) {
-            cz = nz;
-          } else if (sz > 0) {
-            cz = Math.min(cz, hit.minZ - hz - EPS);
-          } else {
-            cz = Math.max(cz, hit.maxZ + hz + EPS);
-          }
-        }
-      }
-      return { x: cx, z: cz };
-    }
-
-    // Push an item smoothly inward if rotating or resizing causes its corner to clip a wall
-    function nudgeItemOutOfWalls(item) {
-      if (!document.getElementById('tog-collide')?.checked) return;
-      const floor = item.userData.floor;
-      const { hx, hz } = getItemHalfExtents(item);
-      const EPS = 0.005;
-      for (let iter = 0; iter < 6; iter++) {
-        const b = overlapsAnyWall(floor, item.position.x, item.position.z, hx, hz);
-        if (!b) break;
-        const pushLeft  = (item.position.x + hx) - b.minX;
-        const pushRight = b.maxX - (item.position.x - hx);
-        const pushUp    = (item.position.z + hz) - b.minZ;
-        const pushDown  = b.maxZ - (item.position.z - hz);
-        const minPush = Math.min(pushLeft, pushRight, pushUp, pushDown);
-        if (minPush === pushLeft)       item.position.x -= pushLeft + EPS;
-        else if (minPush === pushRight) item.position.x += pushRight + EPS;
-        else if (minPush === pushUp)    item.position.z -= pushUp + EPS;
-        else                            item.position.z += pushDown + EPS;
-      }
-    }
 
     function onDimInput() {
       if (!selectedItem) return;
@@ -3702,7 +4563,7 @@
       applyDimensions(selectedItem, w, d, h);
       selectedItem.userData.yOff = yOff;
       selectedItem.position.y = floorY(selectedItem.userData.floor, yOff);
-      nudgeItemOutOfWalls(selectedItem);
+      nudgeItemOutOfCollisions(selectedItem);
       saveFurnitureToLocal();
     }
     ['sel-w', 'sel-d', 'sel-h', 'sel-y'].forEach(id => {
@@ -3719,19 +4580,19 @@
     document.getElementById('sel-rot-l').addEventListener('click', () => {
       if (!selectedItem) return;
       selectedItem.rotation.y -= Math.PI / 4;
-      nudgeItemOutOfWalls(selectedItem);
+      nudgeItemOutOfCollisions(selectedItem);
       saveFurnitureToLocal();
     });
     document.getElementById('sel-rot-r').addEventListener('click', () => {
       if (!selectedItem) return;
       selectedItem.rotation.y += Math.PI / 4;
-      nudgeItemOutOfWalls(selectedItem);
+      nudgeItemOutOfCollisions(selectedItem);
       saveFurnitureToLocal();
     });
     document.getElementById('sel-rot-90').addEventListener('click', () => {
       if (!selectedItem) return;
       selectedItem.rotation.y += Math.PI / 2;
-      nudgeItemOutOfWalls(selectedItem);
+      nudgeItemOutOfCollisions(selectedItem);
       saveFurnitureToLocal();
     });
     document.querySelectorAll('#sel-floor-pill button').forEach(b => {
@@ -3757,7 +4618,7 @@
     document.getElementById('sel-dup').addEventListener('click', () => {
       if (!selectedItem) return;
       const dims = getCurrentDimensions(selectedItem);
-      addFurnitureItem({
+      const dup = addFurnitureItem({
         type: selectedItem.userData.type,
         name: selectedItem.userData.name,
         x: selectedItem.position.x + 0.5,
@@ -3770,26 +4631,62 @@
         h: dims.h,
         yOff: selectedItem.userData.yOff || 0,
       }, true);
+      nudgeItemOutOfCollisions(dup);
+      saveFurnitureToLocal();
     });
     document.getElementById('sel-del').addEventListener('click', deleteSelected);
 
-    // Keyboard shortcuts for selected furniture (ignored while typing in inputs)
+    // Global keyboard shortcuts (Ruler M, Placement R/Esc, Selected furniture R/Del/Esc)
     window.addEventListener('keydown', e => {
-      if (!selectedItem || isTypingTarget(document.activeElement)) return;
+      if (isTypingTarget(document.activeElement)) return;
       const k = e.key.toLowerCase();
+
+      if (k === 'm') {
+        e.preventDefault();
+        setRulerMode(!rulerMode);
+        return;
+      }
+
+      if (k === 'escape') {
+        if (rulerMode) {
+          if (rulerAnchor) {
+            rulerAnchor = null;
+            rulerLiveLine.visible = false;
+            rulerLivePinA.visible = false;
+            rulerLiveLabelEl.style.display = 'none';
+            rulerReadoutEl.textContent = 'Click start point';
+          } else {
+            setRulerMode(false);
+          }
+          return;
+        }
+        if (placingSpec) {
+          cancelPlacementMode();
+          return;
+        }
+        if (selectedItem) {
+          selectFurniture(null);
+        }
+        return;
+      }
+
+      if (k === 'r' && placingSpec) {
+        rotatePlacementPreview(e.shiftKey ? Math.PI / 2 : Math.PI / 4);
+        return;
+      }
+
+      if (!selectedItem) return;
       if (k === 'r') {
         selectedItem.rotation.y += e.shiftKey ? Math.PI / 2 : Math.PI / 4;
-        nudgeItemOutOfWalls(selectedItem);
+        nudgeItemOutOfCollisions(selectedItem);
         saveFurnitureToLocal();
       } else if (k === 'backspace' || k === 'delete') {
         e.preventDefault();
         deleteSelected();
-      } else if (k === 'escape') {
-        selectFurniture(null);
       }
     });
 
-    // Smooth Raycast Click-to-Select & Drag-on-Floor (Multi-touch & Mobile Safe!)
+    // Smooth Raycast Click-to-Select, Drag-on-Floor, Placement & Ruler (Multi-touch & Mobile Safe!)
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
     const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -3815,6 +4712,21 @@
       return null;
     }
 
+    // Right-click cancels active Placement Mode or in-progress Ruler segment
+    renderer.domElement.addEventListener('contextmenu', e => {
+      if (placingSpec) {
+        e.preventDefault();
+        cancelPlacementMode();
+      } else if (rulerMode && rulerAnchor) {
+        e.preventDefault();
+        rulerAnchor = null;
+        rulerLiveLine.visible = false;
+        rulerLivePinA.visible = false;
+        rulerLiveLabelEl.style.display = 'none';
+        rulerReadoutEl.textContent = 'Click start point';
+      }
+    });
+
     renderer.domElement.addEventListener('pointerdown', e => {
       activePointers.add(e.pointerId);
       // 2+ fingers (pinch zoom / 2-finger pan): immediately cancel any item drag or walk look!
@@ -3823,6 +4735,9 @@
           isDraggingItem = false;
           controls.enabled = !walkMode;
           renderer.domElement.style.cursor = 'auto';
+          clearAlignmentGuides();
+          bypassedObstacles.clear();
+          if (selHelper) selHelper.material.color.setHex(0x1b3a32);
         }
         isWalkLooking = false;
         pendingTapItem = null;
@@ -3832,6 +4747,17 @@
 
       pointerDownXY = { x: e.clientX, y: e.clientY, type: e.pointerType };
       pendingTapItem = null;
+
+      // In Ruler Mode or Placement Mode, allow OrbitControls drag; handle clean clicks on pointerup
+      if (rulerMode) {
+        updateRulerPreviewFromPointer(e);
+        return;
+      }
+      if (placingSpec) {
+        updatePlacementCursorFromPointer(e);
+        return;
+      }
+
       updateNDC(e);
       raycaster.setFromCamera(pointerNDC, camera);
       const pickables = [
@@ -3851,7 +4777,8 @@
           selectFurniture(root);
           isDraggingItem = true;
           controls.enabled = false;
-          const worldY = floorY(root.userData.floor, root.userData.yOff) + (root.userData.floor === 2 ? gUpper.position.y : 0);
+          seedInitialBypassedObstacles(root);
+          const worldY = getFloorWorldY(root.userData.floor, root.userData.yOff);
           dragPlane.set(new THREE.Vector3(0, 1, 0), -worldY);
           if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
             dragOffset.set(root.position.x - dragHit.x, 0, root.position.z - dragHit.z);
@@ -3878,23 +4805,60 @@
         walkPitch = Math.max(-1.25, Math.min(1.25, walkPitch - dy * 0.0038));
         return;
       }
+
+      if (rulerMode) {
+        updateRulerPreviewFromPointer(e);
+        return;
+      }
+      if (placingSpec) {
+        updatePlacementCursorFromPointer(e);
+        return;
+      }
+
       if (!isDraggingItem || !selectedItem) return;
       updateNDC(e);
       raycaster.setFromCamera(pointerNDC, camera);
       if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
-        let nx = dragHit.x + dragOffset.x;
-        let nz = dragHit.z + dragOffset.z;
-        const snap = document.getElementById('tog-snap').checked && !e.shiftKey;
-        if (snap) {
-          nx = Math.round(nx * 10) / 10;
-          nz = Math.round(nz * 10) / 10;
+        const rawX = dragHit.x + dragOffset.x;
+        const rawZ = dragHit.z + dragOffset.z;
+        let nx = rawX;
+        let nz = rawZ;
+
+        const snapGrid = document.getElementById('tog-snap').checked && !e.shiftKey;
+        const useAlign = document.getElementById('tog-align').checked && !e.shiftKey;
+        let activeGuides = [];
+
+        if (useAlign) {
+          const { hx, hz } = getItemHalfExtents(selectedItem);
+          const al = computeSoftAlignment(selectedItem.userData.floor, rawX, rawZ, hx, hz, selectedItem);
+          nx = al.snappedX ? al.x : (snapGrid ? Math.round(rawX * 10) / 10 : rawX);
+          nz = al.snappedZ ? al.z : (snapGrid ? Math.round(rawZ * 10) / 10 : rawZ);
+          activeGuides = al.guides;
+        } else if (snapGrid) {
+          nx = Math.round(rawX * 10) / 10;
+          nz = Math.round(rawZ * 10) / 10;
         }
-        const collide = document.getElementById('tog-collide').checked && !e.altKey;
-        if (collide) {
-          const res = resolveWallMove(selectedItem, nx, nz);
+
+        const wallCollide = document.getElementById('tog-collide').checked && !e.altKey;
+        const itemCollide = document.getElementById('tog-item-collide').checked && !e.altKey;
+        let tension = 0;
+        if (wallCollide || itemCollide) {
+          const preX = nx, preZ = nz;
+          const res = resolveFurnitureMove(selectedItem, nx, nz, rawX, rawZ, wallCollide, itemCollide);
           nx = res.x;
           nz = res.z;
+          tension = res.tension;
+          // Only show alignment guides on axes not overridden by collision
+          activeGuides = activeGuides.filter(g =>
+            g.axis === 'x' ? Math.abs(nx - preX) < 0.01 : Math.abs(nz - preZ) < 0.01
+          );
         }
+
+        if (selHelper) {
+          selHelper.material.color.setHex(tension > 0.22 ? 0xe67700 : 0x1b3a32);
+        }
+        renderAlignmentGuides(activeGuides, selectedItem.userData.floor);
+
         selectedItem.position.x = nx;
         selectedItem.position.z = nz;
       }
@@ -3911,11 +4875,38 @@
         isDraggingItem = false;
         controls.enabled = !walkMode;
         renderer.domElement.style.cursor = 'auto';
+        clearAlignmentGuides();
+        if (selHelper) selHelper.material.color.setHex(0x1b3a32);
+        // If user released an item while mid-wall/mid-item after pushing through, gently pop it clear
+        if (selectedItem && bypassedObstacles.size > 0 && !e.altKey) {
+          nudgeItemOutOfCollisions(selectedItem);
+        }
+        bypassedObstacles.clear();
         saveFurnitureToLocal();
       } else if (pointerDownXY && e.target === renderer.domElement) {
         const dist = Math.hypot(e.clientX - pointerDownXY.x, e.clientY - pointerDownXY.y);
-        if (dist < 8) {
-          if (pendingTapItem) {
+        if (dist < 7) {
+          if (rulerMode) {
+            const pt = getRulerSnapPoint(e, rulerAnchor);
+            if (pt) {
+              if (!rulerAnchor) {
+                rulerAnchor = pt.clone();
+                rulerHoverPt = pt.clone();
+                rulerLivePinA.position.copy(rulerAnchor);
+                rulerLivePinA.visible = true;
+                rulerReadoutEl.textContent = 'Click end point…';
+              } else if (rulerAnchor.distanceTo(pt) > 0.01) {
+                addLockedRulerSegment(rulerAnchor, pt);
+                rulerAnchor = null;
+                rulerLiveLine.visible = false;
+                rulerLivePinA.visible = false;
+                rulerLiveLabelEl.style.display = 'none';
+              }
+            }
+          } else if (placingSpec) {
+            updatePlacementCursorFromPointer(e);
+            commitPlacementAtCursor(!!e.shiftKey, e);
+          } else if (pendingTapItem) {
             selectFurniture(pendingTapItem);
             showToast('Selected — drag to move, or use bottom bar');
           } else if (selectedItem) {
@@ -3931,7 +4922,7 @@
 
     // Double-click anywhere in Orbit Mode (desktop mouse) to smoothly focus & pivot right on that room/spot!
     renderer.domElement.addEventListener('dblclick', e => {
-      if (isMobile || walkMode || isDraggingItem) return;
+      if (isMobile || walkMode || isDraggingItem || rulerMode || placingSpec) return;
       updateNDC(e);
       raycaster.setFromCamera(pointerNDC, camera);
       const hits = raycaster.intersectObjects([gGround, ...(gUpper.visible ? [gUpper] : []), gSite], true);
@@ -4406,7 +5397,11 @@
       }
 
       if (selHelper) selHelper.update();
+      if (placingSpec && placeCursorGroup.visible) {
+        placeCursorGroup.position.y = getFloorWorldY(spawnFloor, 0.03);
+      }
       if (!walkMode) controls.update();
+      updateRulerLabels();
       renderer.render(scene, camera);
     }
     animate();
