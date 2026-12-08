@@ -693,6 +693,10 @@
         <button data-add="l_sofa">L-Sofa</button>
         <button data-add="sofa">3-Seat Sofa</button>
         <button data-add="armchair">Armchair</button>
+        <button data-add="chair">Single Chair</button>
+        <button data-add="rect_table">Rect Table</button>
+        <button data-add="round_table">Round Table</button>
+        <button data-add="square_table">Square Table</button>
         <button data-add="coffee_table">Coffee Table</button>
         <button data-add="play_table">Small Table+2</button>
         <button data-add="dining_table">Dining Set (6)</button>
@@ -711,6 +715,7 @@
         <button data-add="single_bed">Single Bed</button>
         <button data-add="bunk_bed">Cama Cucheta</button>
         <button data-add="nightstand">Nightstand</button>
+        <button data-add="wardrobe">Wardrobe</button>
         <button data-add="beanbag">Beanbag / Pouf</button>
         <button data-add="bookshelf">Bookshelf</button>
         <button data-add="desk">Desk + Chair</button>
@@ -1974,9 +1979,7 @@
     addBox(gBuiltins, 1.65, 0.0, 3.95, 1.05, 0.88, 1.85, mat.kitchenCab);
     addBox(gBuiltins, 1.63, 0.88, 3.93, 1.09, 0.04, 1.89, mat.kitchenTop);
 
-    // Ground Floor Estanterías
-    addShelfUnit(gBuiltins, 6.46, 0.0, 7.08, 0.98, 2.50, 0.50);
-    addShelfUnit(gBuiltins, 7.54, 0.0, 9.28, 2.36, 2.50, 0.55);
+    // Ground Floor Estanterías are now editable 'wardrobe' items in DEFAULT_WARDROBES!
 
     // REAL 3D STAIRCASE (Starts at X=4.12 right by entrance -> goes LEFT -> landing -> returns right to Upper Floor at Y=3.65!)
     const totalRise = Y2; // 3.65 m
@@ -2010,10 +2013,10 @@
     }
 
     // GROUND FLOOR GREY CEILING & 2ND FLOOR SLAB (Y = 3.40 .. 3.65 m)
-    // Full footprint including the 10x3 m Gallery roof + full Ground Floor, WITH a real stairwell cutout!
+    // Covers 10x3 m Gallery + full Ground Floor + covered 2.2 m front entrance porch (Z=8.4..9.5), WITH real stairwell cutout!
     const gfCeilingPoly = [
       [0.0, 0.0], [10.0, 0.0], [10.0, 13.2], [6.4, 13.2],
-      [6.4, 8.4], [4.2, 8.4], [4.2, 9.5], [0.0, 9.5],
+      [6.4, 9.5], [0.0, 9.5],
     ];
     // Stairwell hole cutout (X=0.09..2.00, Z=7.50..9.42) so stairs rise cleanly into 2nd floor!
     const stairHole = [
@@ -2025,19 +2028,19 @@
 
     // =========================================================================
     // 3. UPPER FLOOR (PLANTA ALTA) — HEIGHT = 2.80 m (Y = 3.65 .. 6.45 m)
+    //    Bedroom 2: 3.0 x 3.0 m (X=0..3.0) | Master Suite: 3.3 x 4.0 m (X=3.0..6.3)
     // =========================================================================
-    // Upper Floor Interior Floor Finish (aligned left X=0..7.0, with stairwell hole)
     const ufPoly = [
-      [0.0, 3.0], [7.0, 3.0], [7.0, 7.0], [6.5, 7.0], [6.5, 9.5], [0.0, 9.5],
+      [0.0, 3.0], [6.3, 3.0], [6.3, 7.0], [6.0, 7.0], [6.0, 9.5], [0.0, 9.5],
     ];
     addPolygonSlabWithHole(gUpper, ufPoly, stairHole, Y2, 0.02, mat.floorInterior);
     // Bathroom floor accents
     addBox(gUpper, 0.08, Y2 + 0.021, 6.06, 1.88, 0.005, 1.38, mat.floorBath, false, true);
     addBox(gUpper, 3.06, Y2 + 0.021, 7.06, 1.68, 0.005, 2.38, mat.floorBath, false, true);
 
-    // Connected Wrap-Around 2nd-Floor Balcony (1.0 m deep along X=0..7, Z=2..3) + Open East Terrace (X=7..10, Z=2..13.2)
+    // Connected Wrap-Around 2nd-Floor Balcony (1.0 m deep along X=0..6.3, Z=2..3) + Open East Terrace (X=6.3..10, Z=2..13.2)
     const terracePoly = [
-      [0.0, 2.0], [10.0, 2.0], [10.0, 13.2], [6.4, 13.2], [6.4, 9.5], [6.5, 9.5], [6.5, 7.0], [7.0, 7.0], [7.0, 3.0], [0.0, 3.0],
+      [0.0, 2.0], [10.0, 2.0], [10.0, 13.2], [6.4, 13.2], [6.4, 9.5], [6.0, 9.5], [6.0, 7.0], [6.3, 7.0], [6.3, 3.0], [0.0, 3.0],
     ];
     addPolygonSlab(gUpper, terracePoly, Y2, 0.03, mat.floorTerrace);
 
@@ -2053,7 +2056,6 @@
       wall.position.set(len / 2, h / 2, 0);
       wall.castShadow = wall.receiveShadow = true;
       pg.add(wall);
-      // Clean thin coping cap along top edge
       const cap = new THREE.Mesh(new THREE.BoxGeometry(len + t + 0.02, 0.04, t + 0.03), mat.roofTop);
       cap.position.set(len / 2, h + 0.02, 0);
       cap.castShadow = cap.receiveShadow = true;
@@ -2065,29 +2067,30 @@
     addConcreteParapet(gUpper, 9.92, 2.08, 9.92, 13.12, Y2 + 0.02, 1.00);  // Full east edge
     addConcreteParapet(gUpper, 9.92, 13.12, 6.48, 13.12, Y2 + 0.02, 1.00); // South edge over lower room
     addConcreteParapet(gUpper, 6.48, 13.12, 6.48, 9.52, Y2 + 0.02, 1.00);  // West edge of lower terrace
+    addConcreteParapet(gUpper, 6.00, 9.52, 6.48, 9.52, Y2 + 0.02, 1.00);   // Short return meeting dressing area corner
 
     // Stairwell protective glass railing on Upper Floor (along Z=7.50..8.46 at X=2.00)
     addGlassRailing(gUpper, 2.00, 7.50, 2.00, 8.48, Y2 + 0.02, 0.98);
 
     // UPPER FLOOR EXTERIOR WALLS (2.80 m tall — Ladrillo a la Vista outside, crisp white inside!)
-    // North Wall (Z=3.0, X=0..7.0) with full-height sliding glass doors out to the 1.0 m Bedroom Balcony!
-    addWallWithOpenings(gUpper, 0.0, 3.0, 7.0, 3.0, Y2, H2, T_EXT, [
+    // North Wall (Z=3.0, X=0..6.3) with full-height sliding glass doors out to the 1.0 m Bedroom Balcony!
+    addWallWithOpenings(gUpper, 0.0, 3.0, 6.3, 3.0, Y2, H2, T_EXT, [
       { start: 0.65, end: 2.35, bottom: 0.0, top: 2.35, type: 'glassdoor' },
-      { start: 4.05, end: 5.95, bottom: 0.0, top: 2.35, type: 'glassdoor' },
+      { start: 3.65, end: 5.45, bottom: 0.0, top: 2.35, type: 'glassdoor' },
     ], 'neg', mat.extBrick2F);
     // West Wall (X=0, Z=3.0..9.5 — solid along en-suite bathroom)
     addWallWithOpenings(gUpper, 0.0, 3.0, 0.0, 9.5, Y2, H2, T_EXT, [], 'pos', mat.extBrick2F);
-    // South Wall (Z=9.5, X=0..6.5) with hall landing window & master en-suite bath window
-    addWallWithOpenings(gUpper, 0.0, 9.5, 6.5, 9.5, Y2, H2, T_EXT, [
+    // South Wall (Z=9.5, X=0..6.0) with hall landing window & master en-suite bath window
+    addWallWithOpenings(gUpper, 0.0, 9.5, 6.0, 9.5, Y2, H2, T_EXT, [
       { start: 2.15, end: 2.85, bottom: 0.90, top: 2.30, type: 'window' },
       { start: 3.35, end: 4.45, bottom: 1.30, top: 2.30, type: 'window' },
     ], 'pos', mat.extBrick2F);
-    // East Wall of 4x4 Master Suite (X=7.0, Z=3.0..7.0)
-    addWallWithOpenings(gUpper, 7.0, 3.0, 7.0, 7.0, Y2, H2, T_EXT, [], 'neg', mat.extBrick2F);
-    // 0.5 m step-in notch wall (Z=7.0, X=6.5..7.0)
-    addWallWithOpenings(gUpper, 6.5, 7.0, 7.0, 7.0, Y2, H2, T_EXT, [], 'pos', mat.extBrick2F);
-    // East Wall of Dressing Area (X=6.5, Z=7.0..9.5) with glass door to Open Terrace!
-    addWallWithOpenings(gUpper, 6.5, 7.0, 6.5, 9.5, Y2, H2, T_EXT, [
+    // East Wall of 3.3x4.0 Master Suite (X=6.3, Z=3.0..7.0)
+    addWallWithOpenings(gUpper, 6.3, 3.0, 6.3, 7.0, Y2, H2, T_EXT, [], 'neg', mat.extBrick2F);
+    // 0.3 m step-in notch wall (Z=7.0, X=6.0..6.3)
+    addWallWithOpenings(gUpper, 6.0, 7.0, 6.3, 7.0, Y2, H2, T_EXT, [], 'pos', mat.extBrick2F);
+    // East Wall of Dressing Area (X=6.0, Z=7.0..9.5) with glass door to Open Terrace!
+    addWallWithOpenings(gUpper, 6.0, 7.0, 6.0, 9.5, Y2, H2, T_EXT, [
       { start: 0.55, end: 1.45, bottom: 0.0, top: 2.25, type: 'glassdoor' },
     ], 'neg', mat.extBrick2F);
 
@@ -2110,12 +2113,8 @@
     addWallWithOpenings(gUpper, 4.8, 7.0, 4.8, 9.5, Y2, H2, T_INT, [
       { start: 0.25, end: 1.00, bottom: 0.0, top: 2.15, type: 'door', ajarAngle: 0.4 },
     ]);
-    // (Note: Z=7.0 from X=4.8 to X=6.5 is COMPLETELY OPEN from Master Suite into Dressing Area!)
-
-    // UPPER FLOOR BUILT-IN ESTANTERÍAS
-    addShelfUnit(gBuiltinsUpper, 2.42, Y2 + 0.02, 3.12, 0.50, 2.40, 1.95); // Shared-wall wardrobe inside Bedroom 2 (clear of entry door)
-    addShelfUnit(gBuiltinsUpper, 6.40, Y2 + 0.02, 3.12, 0.50, 2.40, 3.78); // Right vertical in Master Suite
-    addShelfUnit(gBuiltinsUpper, 4.86, Y2 + 0.02, 8.92, 1.56, 2.40, 0.50); // Bottom horizontal in Dressing Area
+    // (Note: Z=7.0 from X=4.8 to X=6.0 is COMPLETELY OPEN from Master Suite into Dressing Area!)
+    // Upper Floor Estanterías / Wardrobes are now editable 'wardrobe' items in DEFAULT_WARDROBES!
 
     // =========================================================================
     // 4. UPPER FLOOR GREY CEILING & FLAT ROOF (Y = 6.45 .. 6.70 m + Parapet)
@@ -2124,12 +2123,12 @@
     addPolygonSlab(gRoof, ufPoly, Y_ROOF + SLAB, 0.02, mat.roofTop);
     // Crisp modern roof parapets around Upper Floor perimeter (matching 2nd-floor exterior finish)
     const yp = Y_ROOF + SLAB;
-    addWallWithOpenings(gRoof, 0.0, 3.0, 7.0, 3.0, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
+    addWallWithOpenings(gRoof, 0.0, 3.0, 6.3, 3.0, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
     addWallWithOpenings(gRoof, 0.0, 3.0, 0.0, 9.5, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
-    addWallWithOpenings(gRoof, 0.0, 9.5, 6.5, 9.5, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
-    addWallWithOpenings(gRoof, 7.0, 3.0, 7.0, 7.0, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
-    addWallWithOpenings(gRoof, 6.5, 7.0, 7.0, 7.0, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
-    addWallWithOpenings(gRoof, 6.5, 7.0, 6.5, 9.5, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
+    addWallWithOpenings(gRoof, 0.0, 9.5, 6.0, 9.5, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
+    addWallWithOpenings(gRoof, 6.3, 3.0, 6.3, 7.0, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
+    addWallWithOpenings(gRoof, 6.0, 7.0, 6.3, 7.0, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
+    addWallWithOpenings(gRoof, 6.0, 7.0, 6.0, 9.5, yp, PARAPET, T_EXT, [], 'both', mat.extBrick2F);
 
     // =========================================================================
     // CAMERA PRESETS, FLOOR MODES & SMOOTH KEYBOARD GLIDE
@@ -2401,11 +2400,11 @@
       { pos: [0.60, 3.95,  8.55],tgt: [2.40, 4.95, 8.85], label: 'Staircase Landing → 2nd Floor' },
       { pos: [2.45, 5.25,  7.9], tgt: [2.45, 5.10, 5.5],  label: '2nd Floor Hall' },
       { pos: [2.50, 5.25,  6.1], tgt: [1.20, 4.90, 4.2],  label: 'Bedroom 2 (En Suite)' },
-      { pos: [2.85, 5.25,  6.45],tgt: [4.80, 5.05, 5.0],  label: 'Entering Master Suite (4 × 4 m)' },
-      { pos: [4.45, 5.25,  5.6], tgt: [5.20, 4.85, 4.2],  label: 'Master Suite' },
-      { pos: [5.75, 5.25,  7.95],tgt: [7.80, 5.05, 7.2],  label: 'Open Dressing Area → Terrace Door' },
-      { pos: [6.75, 5.25,  7.95],tgt: [8.60, 5.05, 5.8],  label: 'Stepping onto 2nd-Floor Terrace' },
-      { pos: [8.40, 5.30,  5.5], tgt: [5.00, 2.00, -5.0], label: 'Open Terrace Overlooking Pool' },
+      { pos: [2.85, 5.25,  6.45],tgt: [4.55, 5.05, 5.0],  label: 'Entering Master Suite (3.3 × 4.0 m)' },
+      { pos: [4.25, 5.25,  5.6], tgt: [4.65, 4.85, 4.2],  label: 'Master Suite' },
+      { pos: [5.40, 5.25,  7.95],tgt: [7.40, 5.05, 7.2],  label: 'Open Dressing Area → Terrace Door' },
+      { pos: [6.40, 5.25,  7.95],tgt: [8.40, 5.05, 5.8],  label: 'Stepping onto 2nd-Floor Terrace' },
+      { pos: [8.10, 5.30,  5.5], tgt: [5.00, 2.00, -5.0], label: 'Open Terrace Overlooking Pool' },
       { pos: [15.5, 10.0, -15.5],tgt: [5.00, 2.40,  1.5], label: 'Full House Overview' },
     ];
 
@@ -2525,6 +2524,12 @@
       custom_table: { label: 'Custom Table',      defaultColor: '#b88b5a' },
       custom_shelf: { label: 'Custom Shelving',   defaultColor: '#b88b5a' },
       custom_cyl:   { label: 'Custom Cylinder',   defaultColor: '#e8e2d5' },
+      // Appended at end to keep compact #l=... link type indices 100% backward-compatible!
+      rect_table:   { label: 'Rect Table',        defaultColor: '#b88b5a' },
+      round_table:  { label: 'Round Table',       defaultColor: '#b88b5a' },
+      square_table: { label: 'Square Table',      defaultColor: '#b88b5a' },
+      chair:        { label: 'Single Chair',      defaultColor: '#3c4248' },
+      wardrobe:     { label: 'Wardrobe',          defaultColor: '#d9d1e0' },
     };
 
     const fMat = {
@@ -3056,6 +3061,44 @@
       } else if (type === 'custom_cyl') {
         // Unit 1x1x1 m cylinder / ottoman / round table
         cyl(0, 0, 0, 0.50, 0.50, 1.0, primaryMat, 24);
+      } else if (type === 'rect_table') {
+        // Standalone rectangular table only (no chairs): 1.80 x 0.90 x 0.75 m
+        const tw = 1.80, td = 0.90, th = 0.75;
+        box(0, th - 0.045, 0, tw, 0.045, td, primaryMat);
+        for (const [lx, lz] of [[-tw/2+0.10,-td/2+0.09],[tw/2-0.10,-td/2+0.09],[-tw/2+0.10,td/2-0.09],[tw/2-0.10,td/2-0.09]]) {
+          box(lx, 0, lz, 0.055, th - 0.045, 0.055, fMat.darkMetal);
+        }
+      } else if (type === 'round_table') {
+        // Standalone round table only (no chairs): 1.10 m diameter x 0.75 m
+        const r = 0.55, th = 0.75;
+        cyl(0, th - 0.045, 0, r, r, 0.045, primaryMat, 28);
+        cyl(0, 0.03, 0, 0.055, 0.07, th - 0.075, fMat.darkMetal, 16);
+        cyl(0, 0, 0, 0.30, 0.32, 0.03, fMat.darkMetal, 20);
+      } else if (type === 'square_table') {
+        // Standalone square table only (no chairs): 1.00 x 1.00 x 0.75 m
+        const tw = 1.00, th = 0.75;
+        box(0, th - 0.045, 0, tw, 0.045, tw, primaryMat);
+        for (const [lx, lz] of [[-tw/2+0.09,-tw/2+0.09],[tw/2-0.09,-tw/2+0.09],[-tw/2+0.09,tw/2-0.09],[tw/2-0.09,tw/2-0.09]]) {
+          box(lx, 0, lz, 0.05, th - 0.045, 0.05, fMat.darkMetal);
+        }
+      } else if (type === 'chair') {
+        // Standalone modern dining/accent chair: 0.46 x 0.48 x 0.82 m
+        box(0, 0.43, 0, 0.45, 0.05, 0.45, primaryMat);
+        box(0, 0.48, -0.20, 0.45, 0.34, 0.05, primaryMat);
+        for (const [lx, lz] of [[-0.19,-0.19],[0.19,-0.19],[-0.19,0.19],[0.19,0.19]]) {
+          box(lx, 0, lz, 0.035, 0.43, 0.035, fMat.darkMetal);
+        }
+      } else if (type === 'wardrobe') {
+        // Editable built-in Wardrobe / Estantería (1.00 x 0.50 x 2.40 m base, scales cleanly to any W x D x H!)
+        const ww = 1.00, wd = 0.50, wh = 2.40;
+        box(0, 0, 0, ww, wh, wd, primaryMat);
+        // Subtle top trim & base toe-kick plinth
+        box(0, wh - 0.04, 0, ww + 0.01, 0.04, wd + 0.01, fMat.darkMetal);
+        box(0, 0, 0.01, ww - 0.02, 0.06, wd - 0.02, fMat.darkMetal);
+        // Subtle double-door vertical center reveal + sleek minimalist vertical handles on +Z face
+        box(0, 0.08, wd / 2 + 0.004, 0.01, wh - 0.16, 0.008, fMat.darkMetal);
+        box(-0.045, 1.05, wd / 2 + 0.012, 0.012, 0.36, 0.016, fMat.darkMetal);
+        box( 0.045, 1.05, wd / 2 + 0.012, 0.012, 0.36, 0.016, fMat.darkMetal);
       }
 
       // Measure unscaled native bounding dimensions (meters) for exact W/D/H resizing
@@ -3210,7 +3253,17 @@
     // =========================================================================
     // CURATED HOUSE TEMPLATES & ROOM-AWARE RANDOMIZER
     // =========================================================================
+    // All 5 Built-in Wardrobes (Estanterías) — placed in their exact architectural positions AND 100% editable!
+    const DEFAULT_WARDROBES = [
+      { type: 'wardrobe', name: 'Estantería Hall',     x: 6.95, z: 7.33, rot: 0,           floor: 1, color: '#d9d1e0', w: 0.98, d: 0.50, h: 2.50 },
+      { type: 'wardrobe', name: 'Estantería Playroom', x: 8.72, z: 9.56, rot: 0,           floor: 1, color: '#d9d1e0', w: 2.36, d: 0.55, h: 2.50 },
+      { type: 'wardrobe', name: 'Wardrobe Bed 2',      x: 2.67, z: 4.10, rot: -Math.PI/2,  floor: 2, color: '#d9d1e0', w: 1.95, d: 0.50, h: 2.40 },
+      { type: 'wardrobe', name: 'Wardrobe Master',     x: 5.96, z: 5.01, rot: -Math.PI/2,  floor: 2, color: '#d9d1e0', w: 3.78, d: 0.50, h: 2.40 },
+      { type: 'wardrobe', name: 'Wardrobe Dressing',   x: 5.38, z: 9.17, rot: Math.PI,     floor: 2, color: '#d9d1e0', w: 1.04, d: 0.50, h: 2.40 },
+    ];
+
     const BASE_ESSENTIALS = [
+      ...DEFAULT_WARDROBES,
       // Kitchen essentials
       { type: 'bar_stools', x: 2.95, z: 4.85, rot: Math.PI/2,  floor: 1, color: '#3c4248' },
       { type: 'fridge',     x: 0.52, z: 3.55, rot: Math.PI/2,  floor: 1, color: '#c8ced4' },
@@ -3280,13 +3333,14 @@
     }
 
     function buildMasterSuite(pal, bedType = 'queen_bed') {
+      // Master Suite is 3.3 x 4.0 m (X=3.0..6.3, wardrobe at X=5.71..6.21 => bed zone X=3.0..5.71)
       return [
-        { type: 'rug',        x: 4.85, z: 4.70, rot: 0,            floor: 2, color: pal.rug, w: 2.5, d: 2.2 },
-        { type: bedType,      x: 4.85, z: 4.35, rot: 0,            floor: 2, color: pal.sofa },
-        { type: 'nightstand', x: 3.55, z: 3.65, rot: 0,            floor: 2, color: pal.wood },
-        { type: 'nightstand', x: 6.00, z: 3.65, rot: 0,            floor: 2, color: pal.wood },
+        { type: 'rug',        x: 4.35, z: 4.70, rot: 0,            floor: 2, color: pal.rug, w: 2.2, d: 2.1 },
+        { type: bedType,      x: 4.35, z: 4.35, rot: 0,            floor: 2, color: pal.sofa },
+        { type: 'nightstand', x: 3.30, z: 3.65, rot: 0,            floor: 2, color: pal.wood, w: 0.42, d: 0.40 },
+        { type: 'nightstand', x: 5.40, z: 3.65, rot: 0,            floor: 2, color: pal.wood, w: 0.42, d: 0.40 },
         { type: 'armchair',   x: 3.80, z: 6.00, rot: Math.PI/4,    floor: 2, color: pal.accent },
-        { type: 'floor_lamp', x: 3.35, z: 6.45, rot: 0,            floor: 2, color: pal.sofa },
+        { type: 'floor_lamp', x: 3.30, z: 6.45, rot: 0,            floor: 2, color: pal.sofa },
       ];
     }
 
@@ -4038,13 +4092,29 @@
       } catch (e) { console.warn('Could not decode shared layout hash:', e); }
 
       if (!restoredFromUrl) {
+        let loaded = false;
         try {
           const saved = localStorage.getItem(STORAGE_KEY);
           if (saved) {
             const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed) && parsed.length > 0) loadFurnitureData(parsed);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              // One-time migration: add the 5 editable built-in wardrobes to older saved layouts
+              const hasWardrobe = parsed.some(it => it.type === 'wardrobe');
+              if (!hasWardrobe && localStorage.getItem('casaplano_wardrobes_v1') !== '1') {
+                loadFurnitureData([...DEFAULT_WARDROBES, ...parsed]);
+                localStorage.setItem('casaplano_wardrobes_v1', '1');
+              } else {
+                loadFurnitureData(parsed);
+              }
+              loaded = true;
+            }
           }
         } catch {}
+        // Fresh load: always start with the 5 editable built-in wardrobes in their default spots!
+        if (!loaded) {
+          loadFurnitureData(DEFAULT_WARDROBES);
+          try { localStorage.setItem('casaplano_wardrobes_v1', '1'); } catch {}
+        }
       }
     })();
 
